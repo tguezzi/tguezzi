@@ -256,7 +256,7 @@ textarea.num{min-height:80px;resize:vertical}
       <button role="tab" data-tab="plan" aria-selected="false">Plan</button>
       <button role="tab" data-tab="history" aria-selected="false">History</button>
     </nav>
-    <div class="sync" id="sync"><i></i><span>Loading…</span></div><span class="sync" title="App version">v23</span>
+    <div class="sync" id="sync"><i></i><span>Loading…</span></div><span class="sync" title="App version">v24</span>
   </div>
 </header>
 
@@ -480,18 +480,19 @@ const SUPPS_NOW = [
   { id: "bcx", when: "m1", name: "B complex", items: "B vitamins work as a team and can feel energising, so take them in the morning, not at night. Bright yellow urine afterwards is normal." },
   { id: "bc", when: "wake", name: "Bacillus coagulans (probiotic)", items: "Same time every day. It's a spore probiotic built to survive stomach acid, so an empty stomach and the vinegar don't harm it." },
   { id: "acv", when: "wake", name: "Apple cider vinegar", items: "1 tablespoon (15 ml) in a big glass of water, 15–30 min before breakfast. Drink it through a straw and rinse your mouth with water after, because the acid wears tooth enamel. Never drink it neat. Skip it if it gives you heartburn." },
-  { id: "cre", when: "m1", name: "Creatine, 3–5 g", items: "Any time works. Breakfast just makes it easy to remember. Taking it every day matters more than when." },
+  { id: "cre", when: "post", train: true, name: "Creatine, 3–5 g", items: "Straight after training, ideally with your next meal or some carbs. Training days only." },
   { id: "vc", when: "m2", name: "Vitamin C, 1000 mg", items: "Your main meal brings meat and vegetables. Vitamin C helps you absorb the iron in them, especially the iron from plants." },
   { id: "zn", when: "m2", name: "Zinc", items: "Always with food, or it can make you feel sick. Keep it away from the dairy at breakfast and in your last meal, because calcium competes with zinc." },
   { id: "mg", when: "bed", name: "Magnesium glycinate", items: "Gentle on the stomach and can help you relax and sleep. It also helps your body use vitamin D, and taking it hours after zinc stops them competing." }
 ];
-const SUPP_TIMES = { wake: "On waking · before breakfast", m1: "With Meal 1 · breakfast", m2: "With Meal 2", bed: "Evening · about 1 hour before bed" };
+const SUPP_TIMES = { wake: "On waking · before breakfast", m1: "With Meal 1 · breakfast", post: "After your workout", m2: "With Meal 2", bed: "Evening · about 1 hour before bed" };
+const suppsFor = type => SUPPS_NOW.filter(s => !s.train || type === "train");
 function suppsHTML(date, d, type) {
   const box = s => `<label class="chk"><input type="checkbox" data-supp="${s.id}" ${d.supps && d.supps[s.id] ? "checked" : ""}><div><b>${s.name}</b><div class="muted">${isFasted(date) && s.fasted ? s.fasted : s.items}</div></div></label>`;
   if (date < CUTOVER) return `<div style="margin-top:14px"><div class="label" style="margin-bottom:4px">Supplements</div>${SUPPS.filter(s => !s.train || type === "train").map(box).join("")}</div>`;
-  const n = SUPPS_NOW.filter(s => d.supps && d.supps[s.id]).length;
-  return `<div style="margin-top:16px;padding-top:12px;border-top:1px solid var(--line)"><div class="row" style="justify-content:space-between"><h3>Vitamins & supplements</h3><span class="chip ${n === SUPPS_NOW.length ? "good" : "na"}" id="suppN">${n}/${SUPPS_NOW.length} taken</span></div>
-    ${Object.entries(SUPP_TIMES).map(([t, label]) => `<div class="label" style="margin:12px 0 2px">${label}${t === "m1" && isFasted(date) ? " (after your workout)" : ""}</div>${SUPPS_NOW.filter(s => s.when === t).map(box).join("")}`).join("")}
+  const list = suppsFor(type); const n = list.filter(s => d.supps && d.supps[s.id]).length;
+  return `<div style="margin-top:16px;padding-top:12px;border-top:1px solid var(--line)"><div class="row" style="justify-content:space-between"><h3>Vitamins & supplements</h3><span class="chip ${n === list.length ? "good" : "na"}" id="suppN">${n}/${list.length} taken</span></div>
+    ${Object.entries(SUPP_TIMES).filter(([t]) => list.some(s => s.when === t)).map(([t, label]) => `<div class="label" style="margin:12px 0 2px">${label}${t === "m1" && isFasted(date) ? " (after your workout)" : ""}</div>${list.filter(s => s.when === t).map(box).join("")}`).join("")}
     <p class="muted" style="margin:8px 0 0;font-size:.78rem">Follow the dose on each label. Safe upper limits for adults: vitamin D 4,000 IU a day, zinc 40 mg a day, vitamin C 2,000 mg a day. Zinc above about 25 mg a day for months can lower your copper, so ask a doctor before taking more.</p></div>`;
 }
 function buildMeal(slot, dish, carb = "rice") {
@@ -1120,7 +1121,7 @@ function bindToday() {
   $("#weight").oninput = e => { day().weight = fromDispW(e.target.value); persistDay(date); updateTodaySummary(); };
   [["waist", "waist"], ["sleep", "sleep"], ["cardio", "cardio"], ["cardioK", "cardioKcal"]].forEach(([id, f]) => { const el = $("#" + id); if (el) el.oninput = e => { day()[f] = num(e.target.value); persistDay(date); }; });
   v.querySelectorAll("[data-scale]").forEach(g => g.querySelectorAll("button").forEach((b, i) => b.onclick = () => { const d = day(); const f = g.dataset.scale; d[f] = d[f] === i + 1 ? null : i + 1; g.querySelectorAll("button").forEach((x, j) => x.setAttribute("aria-pressed", d[f] === j + 1)); persistDay(date); }));
-  v.querySelectorAll("[data-supp]").forEach(c => c.onchange = () => { const d = day(); d.supps = d.supps || {}; d.supps[c.dataset.supp] = c.checked; persistDay(date); const sn = $("#suppN"); if (sn) { const n = SUPPS_NOW.filter(s => d.supps[s.id]).length; sn.textContent = `${n}/${SUPPS_NOW.length} taken`; sn.className = "chip " + (n === SUPPS_NOW.length ? "good" : "na"); } });
+  v.querySelectorAll("[data-supp]").forEach(c => c.onchange = () => { const d = day(); d.supps = d.supps || {}; d.supps[c.dataset.supp] = c.checked; persistDay(date); const sn = $("#suppN"); if (sn) { const l = suppsFor(typeOf(date)); const n = l.filter(s => d.supps[s.id]).length; sn.textContent = `${n}/${l.length} taken`; sn.className = "chip " + (n === l.length ? "good" : "na"); } });
   v.querySelectorAll("[data-chk]").forEach(c => c.onchange = () => { const tr = trOf(); tr.chk = tr.chk || {}; tr.chk[c.dataset.chk] = c.checked; persistDay(date); });
   v.querySelectorAll("[data-ex]").forEach(inp => inp.oninput = () => { const tr = trOf(); const nm = exNameAt(day(), sessionOf(date), inp.dataset.ex); if (nm !== SESSIONS[sessionOf(date)].ex[inp.dataset.ex].n) tr.swap = { ...(tr.swap || {}), [inp.dataset.ex]: nm }; tr.sets = tr.sets || {}; const i = inp.dataset.ex, j = +inp.dataset.set, f = +inp.dataset.f; const arr = tr.sets[i] = tr.sets[i] || []; arr[j] = arr[j] || ["", ""]; arr[j][f] = inp.value.trim(); stampSession(date); for (let k = 0; k < arr.length; k++) if (!arr[k]) arr[k] = ["", ""]; persistDay(date); });
   const td = $("#trDone"); if (td) td.onchange = () => { stampSession(date); trOf().done = td.checked; persistDay(date); updateTodaySummary(); if (td.checked) toast("Session logged"); };
@@ -1287,7 +1288,7 @@ function renderPlan() {
     ${NEW_PLAN.filter(s => s.kind === "home").map(sess).join("")}
     <p class="muted" style="margin:10px 0 0">Add reps first. When every set reaches its target, add 2.5 kg next time. Take a rest day after two workouts in a row.</p></div>
   <div class="card"><div class="card-h"><h2>Vitamins & supplements</h2><small>tick them on the Today tab</small></div>
-    <div class="tablewrap"><table><tbody>${Object.entries(SUPP_TIMES).map(([t, label]) => `<tr><td style="white-space:normal"><b>${label}</b></td><td style="white-space:normal">${SUPPS_NOW.filter(s => s.when === t).map(s => esc(s.name)).join(" · ")}</td></tr>`).join("")}</tbody></table></div>
+    <div class="tablewrap"><table><tbody>${Object.entries(SUPP_TIMES).map(([t, label]) => `<tr><td style="white-space:normal"><b>${label}</b>${t === "post" ? " (training days)" : ""}</td><td style="white-space:normal">${SUPPS_NOW.filter(s => s.when === t).map(s => esc(s.name)).join(" · ")}</td></tr>`).join("")}</tbody></table></div>
     <ul class="muted" style="margin:10px 0 0;padding-left:18px">
       <li><b>On waking:</b> the probiotic with your apple cider vinegar drink, always diluted, through a straw.</li>
       <li><b>Breakfast is the fat-and-calcium meal:</b> vitamin D, omega-3 and the dairy belong together.</li>
@@ -1447,7 +1448,7 @@ ${dietTxt("train")}
 Off-day meals (~${tot("off", "k")} kcal, P${tot("off", "p")} C${tot("off", "c")} F${tot("off", "f")}):
 ${dietTxt("off")}
 Early workouts: banana before, breakfast after; rows marked "fasted AM session".
-Supplements (doses from his labels): on waking before breakfast, Bacillus coagulans probiotic with 15 ml apple cider vinegar diluted in water; with Meal 1, vitamin D, omega-3, B complex and creatine 3–5 g; with Meal 2, vitamin C 1000 mg and zinc; about 1 h before bed, magnesium glycinate. No K2. Keep this schedule unless he asks.
+Supplements (doses from his labels): on waking before breakfast, Bacillus coagulans probiotic with 15 ml apple cider vinegar diluted in water; with Meal 1, vitamin D, omega-3 and B complex; after workouts only (training days, his choice), creatine 3–5 g; with Meal 2, vitamin C 1000 mg and zinc; about 1 h before bed, magnesium glycinate. No K2. Keep this schedule unless he asks.
 Potassium: goal ${K_GOAL} mg a day from food, not pills. Today's plan ≈ ${mealsFor(t).reduce((a, m) => a + (m.kmg || 0), 0)} mg with ${CARB_SRC[carbOf(t)].name} as the carbs in meals 2 and 3 (off days default to potatoes for potassium; he can pick rice, potatoes or bread each day).
 Active coach adjustments: ${(set.adjustments || []).map(a => `${a.text} (since ${a.date})`).join("; ") || "none"}.
 7-day average weight: now ${cur ?? "n/a"}, 7 days ago ${prev ?? "n/a"}, 14 days ago ${prev2 ?? "n/a"}. Weigh-ins in last 21 days: ${weighIns}.
