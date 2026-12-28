@@ -256,7 +256,7 @@ textarea.num{min-height:80px;resize:vertical}
       <button role="tab" data-tab="plan" aria-selected="false">Plan</button>
       <button role="tab" data-tab="history" aria-selected="false">History</button>
     </nav>
-    <div class="sync" id="sync"><i></i><span>Loading…</span></div><span class="sync" title="App version">v22</span>
+    <div class="sync" id="sync"><i></i><span>Loading…</span></div><span class="sync" title="App version">v23</span>
   </div>
 </header>
 
@@ -478,13 +478,14 @@ const SUPPS_NOW = [
   { id: "vd", when: "m1", name: "Vitamin D", items: "Needs fat to absorb, and breakfast has it from the eggs. The cottage cheese adds calcium, which vitamin D helps you absorb." },
   { id: "om3", when: "m1", name: "Omega-3", items: "Next to the vitamin D: the fat in each helps the other absorb, and taking it with food stops fishy burps." },
   { id: "bcx", when: "m1", name: "B complex", items: "B vitamins work as a team and can feel energising, so take them in the morning, not at night. Bright yellow urine afterwards is normal." },
-  { id: "bc", when: "m1", name: "Bacillus coagulans (probiotic)", items: "Same time every day. It's a spore probiotic that survives stomach acid, so taking it with food is fine." },
+  { id: "bc", when: "wake", name: "Bacillus coagulans (probiotic)", items: "Same time every day. It's a spore probiotic built to survive stomach acid, so an empty stomach and the vinegar don't harm it." },
+  { id: "acv", when: "wake", name: "Apple cider vinegar", items: "1 tablespoon (15 ml) in a big glass of water, 15–30 min before breakfast. Drink it through a straw and rinse your mouth with water after, because the acid wears tooth enamel. Never drink it neat. Skip it if it gives you heartburn." },
   { id: "cre", when: "m1", name: "Creatine, 3–5 g", items: "Any time works. Breakfast just makes it easy to remember. Taking it every day matters more than when." },
   { id: "vc", when: "m2", name: "Vitamin C, 1000 mg", items: "Your main meal brings meat and vegetables. Vitamin C helps you absorb the iron in them, especially the iron from plants." },
   { id: "zn", when: "m2", name: "Zinc", items: "Always with food, or it can make you feel sick. Keep it away from the dairy at breakfast and in your last meal, because calcium competes with zinc." },
   { id: "mg", when: "bed", name: "Magnesium glycinate", items: "Gentle on the stomach and can help you relax and sleep. It also helps your body use vitamin D, and taking it hours after zinc stops them competing." }
 ];
-const SUPP_TIMES = { m1: "With Meal 1 · breakfast", m2: "With Meal 2", bed: "Evening · about 1 hour before bed" };
+const SUPP_TIMES = { wake: "On waking · before breakfast", m1: "With Meal 1 · breakfast", m2: "With Meal 2", bed: "Evening · about 1 hour before bed" };
 function suppsHTML(date, d, type) {
   const box = s => `<label class="chk"><input type="checkbox" data-supp="${s.id}" ${d.supps && d.supps[s.id] ? "checked" : ""}><div><b>${s.name}</b><div class="muted">${isFasted(date) && s.fasted ? s.fasted : s.items}</div></div></label>`;
   if (date < CUTOVER) return `<div style="margin-top:14px"><div class="label" style="margin-bottom:4px">Supplements</div>${SUPPS.filter(s => !s.train || type === "train").map(box).join("")}</div>`;
@@ -1288,11 +1289,12 @@ function renderPlan() {
   <div class="card"><div class="card-h"><h2>Vitamins & supplements</h2><small>tick them on the Today tab</small></div>
     <div class="tablewrap"><table><tbody>${Object.entries(SUPP_TIMES).map(([t, label]) => `<tr><td style="white-space:normal"><b>${label}</b></td><td style="white-space:normal">${SUPPS_NOW.filter(s => s.when === t).map(s => esc(s.name)).join(" · ")}</td></tr>`).join("")}</tbody></table></div>
     <ul class="muted" style="margin:10px 0 0;padding-left:18px">
+      <li><b>On waking:</b> the probiotic with your apple cider vinegar drink, always diluted, through a straw.</li>
       <li><b>Breakfast is the fat-and-calcium meal:</b> vitamin D, omega-3 and the dairy belong together.</li>
       <li><b>Meal 2 is the iron meal:</b> vitamin C helps you absorb the iron in it. Zinc goes there too, away from the dairy.</li>
       <li><b>Bedtime is for magnesium:</b> it helps you sleep, and it's hours away from zinc.</li>
       <li><b>Vitamin K2 (optional):</b> you don't have it. It isn't needed at normal vitamin D doses, but if you take high doses long term, K2 (MK-7, about 100 µg) with breakfast helps send calcium to your bones.</li>
-      <li>Glutamine, EAAs, apple cider vinegar and alpha-lipoic acid aren't needed. If a doctor prescribed the fat burner, check with them before stopping it.</li></ul></div>
+      <li>Glutamine, EAAs and alpha-lipoic acid aren't needed. If a doctor prescribed the fat burner, check with them before stopping it.</li></ul></div>
   ${settingsHTML()}`;
   v.querySelectorAll("details[data-kind]").forEach(d => d.ontoggle = () => { if (d.open) S.planOpen = d.dataset.kind; else if (S.planOpen === d.dataset.kind) S.planOpen = null; });
   v.querySelectorAll("[data-fav]").forEach(b => b.onclick = () => { S.planOpen = DISH[b.dataset.fav].kind; toggleFav(b.dataset.fav); renderPlan(); });
@@ -1445,7 +1447,7 @@ ${dietTxt("train")}
 Off-day meals (~${tot("off", "k")} kcal, P${tot("off", "p")} C${tot("off", "c")} F${tot("off", "f")}):
 ${dietTxt("off")}
 Early workouts: banana before, breakfast after; rows marked "fasted AM session".
-Supplements (doses from his labels): with Meal 1, vitamin D, omega-3, B complex, Bacillus coagulans probiotic and creatine 3–5 g; with Meal 2, vitamin C 1000 mg and zinc; about 1 h before bed, magnesium glycinate. No K2. Keep this schedule unless he asks.
+Supplements (doses from his labels): on waking before breakfast, Bacillus coagulans probiotic with 15 ml apple cider vinegar diluted in water; with Meal 1, vitamin D, omega-3, B complex and creatine 3–5 g; with Meal 2, vitamin C 1000 mg and zinc; about 1 h before bed, magnesium glycinate. No K2. Keep this schedule unless he asks.
 Potassium: goal ${K_GOAL} mg a day from food, not pills. Today's plan ≈ ${mealsFor(t).reduce((a, m) => a + (m.kmg || 0), 0)} mg with ${CARB_SRC[carbOf(t)].name} as the carbs in meals 2 and 3 (off days default to potatoes for potassium; he can pick rice, potatoes or bread each day).
 Active coach adjustments: ${(set.adjustments || []).map(a => `${a.text} (since ${a.date})`).join("; ") || "none"}.
 7-day average weight: now ${cur ?? "n/a"}, 7 days ago ${prev ?? "n/a"}, 14 days ago ${prev2 ?? "n/a"}. Weigh-ins in last 21 days: ${weighIns}.
