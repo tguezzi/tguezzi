@@ -256,7 +256,7 @@ textarea.num{min-height:80px;resize:vertical}
       <button role="tab" data-tab="plan" aria-selected="false">Plan</button>
       <button role="tab" data-tab="history" aria-selected="false">History</button>
     </nav>
-    <div class="sync" id="sync"><i></i><span>Loading…</span></div><span class="sync" title="App version">v21</span>
+    <div class="sync" id="sync"><i></i><span>Loading…</span></div><span class="sync" title="App version">v22</span>
   </div>
 </header>
 
@@ -473,7 +473,26 @@ const SLOTS = {
   off: [{ id: "m1", key: "b", kind: "breakfast", name: "Meal 1 · breakfast", when: "" }, { id: "m2", key: "m2", kind: "main", name: "Meal 2", when: "", C: 60, M: 90, V: 70 }, { id: "m3", key: "m3", kind: "main", name: "Meal 3", when: "", C: 40, M: 90, V: 70 }, { id: "s1", key: "s", kind: "snack", name: "Snack", when: "any time, or with your last meal", M: 90, fruit: ["berries", 80] }, { id: "m4", key: "l", kind: "last", name: "Meal 4 · last meal", when: "" }]
 };
 const DAY_LABEL = { train: { label: "Training day", sub: "more carbs" }, off: { label: "Off day", sub: "a little lighter" } };
-const SUPPS_NOW = [{ id: "cre", name: "Creatine", items: "3–5 g a day, any time. The only supplement in the plan, and still optional." }];
+// Your vitamins, timed around the meals they pair with. Doses: follow each label.
+const SUPPS_NOW = [
+  { id: "vd", when: "m1", name: "Vitamin D", items: "Needs fat to absorb, and breakfast has it from the eggs. The cottage cheese adds calcium, which vitamin D helps you absorb." },
+  { id: "om3", when: "m1", name: "Omega-3", items: "Next to the vitamin D: the fat in each helps the other absorb, and taking it with food stops fishy burps." },
+  { id: "bcx", when: "m1", name: "B complex", items: "B vitamins work as a team and can feel energising, so take them in the morning, not at night. Bright yellow urine afterwards is normal." },
+  { id: "bc", when: "m1", name: "Bacillus coagulans (probiotic)", items: "Same time every day. It's a spore probiotic that survives stomach acid, so taking it with food is fine." },
+  { id: "cre", when: "m1", name: "Creatine, 3–5 g", items: "Any time works. Breakfast just makes it easy to remember. Taking it every day matters more than when." },
+  { id: "vc", when: "m2", name: "Vitamin C, 1000 mg", items: "Your main meal brings meat and vegetables. Vitamin C helps you absorb the iron in them, especially the iron from plants." },
+  { id: "zn", when: "m2", name: "Zinc", items: "Always with food, or it can make you feel sick. Keep it away from the dairy at breakfast and in your last meal, because calcium competes with zinc." },
+  { id: "mg", when: "bed", name: "Magnesium glycinate", items: "Gentle on the stomach and can help you relax and sleep. It also helps your body use vitamin D, and taking it hours after zinc stops them competing." }
+];
+const SUPP_TIMES = { m1: "With Meal 1 · breakfast", m2: "With Meal 2", bed: "Evening · about 1 hour before bed" };
+function suppsHTML(date, d, type) {
+  const box = s => `<label class="chk"><input type="checkbox" data-supp="${s.id}" ${d.supps && d.supps[s.id] ? "checked" : ""}><div><b>${s.name}</b><div class="muted">${isFasted(date) && s.fasted ? s.fasted : s.items}</div></div></label>`;
+  if (date < CUTOVER) return `<div style="margin-top:14px"><div class="label" style="margin-bottom:4px">Supplements</div>${SUPPS.filter(s => !s.train || type === "train").map(box).join("")}</div>`;
+  const n = SUPPS_NOW.filter(s => d.supps && d.supps[s.id]).length;
+  return `<div style="margin-top:16px;padding-top:12px;border-top:1px solid var(--line)"><div class="row" style="justify-content:space-between"><h3>Vitamins & supplements</h3><span class="chip ${n === SUPPS_NOW.length ? "good" : "na"}" id="suppN">${n}/${SUPPS_NOW.length} taken</span></div>
+    ${Object.entries(SUPP_TIMES).map(([t, label]) => `<div class="label" style="margin:12px 0 2px">${label}${t === "m1" && isFasted(date) ? " (after your workout)" : ""}</div>${SUPPS_NOW.filter(s => s.when === t).map(box).join("")}`).join("")}
+    <p class="muted" style="margin:8px 0 0;font-size:.78rem">Follow the dose on each label. Safe upper limits for adults: vitamin D 4,000 IU a day, zinc 40 mg a day, vitamin C 2,000 mg a day. Zinc above about 25 mg a day for months can lower your copper, so ask a doctor before taking more.</p></div>`;
+}
 function buildMeal(slot, dish, carb = "rice") {
   if (!dish) return { ...slot, dish: "free", title: "Free meal", items: ["Eat what you like and enjoy it. Nothing to make up for afterwards."], how: "", k: 0, p: 0, c: 0, f: 0, kmg: 0 };
   const ing = [];
@@ -988,9 +1007,7 @@ function renderToday() {
       <p class="muted" style="margin:0 0 6px;font-size:.8rem">Same calories either way. Potatoes have about 10× the potassium of rice${type === "off" ? ", so off days start on them" : ""}.</p>` : ""}
       <div id="meals"></div>
       <div class="totals" id="mealTotals"></div>
-      <div style="margin-top:14px"><div class="label" style="margin-bottom:4px">Supplement</div>
-        ${(date >= CUTOVER ? SUPPS_NOW : SUPPS).filter(s => !s.train || type === "train").map(s => `<label class="chk"><input type="checkbox" data-supp="${s.id}" ${d.supps && d.supps[s.id] ? "checked" : ""}><div><b>${s.name}</b><div class="muted">${isFasted(date) && s.fasted ? s.fasted : s.items}</div></div></label>`).join("")}
-      </div>
+      ${suppsHTML(date, d, type)}
     </div>
     <div class="card" id="trainCard">
       ${type === "off" ? `<div class="card-h"><h2>Workout</h2><small>${weekStats(date).gym} of ${WEEK_GYM} this week</small></div>${upNextHTML(date)}<div class="card-h" style="margin-top:20px;padding-top:16px;border-top:1px solid var(--line)"><h2>Cardio</h2><small>2 a week</small></div>${cardioHTML(date, d)}` : `<div class="card-h"><h2>Training</h2>
@@ -1102,7 +1119,7 @@ function bindToday() {
   $("#weight").oninput = e => { day().weight = fromDispW(e.target.value); persistDay(date); updateTodaySummary(); };
   [["waist", "waist"], ["sleep", "sleep"], ["cardio", "cardio"], ["cardioK", "cardioKcal"]].forEach(([id, f]) => { const el = $("#" + id); if (el) el.oninput = e => { day()[f] = num(e.target.value); persistDay(date); }; });
   v.querySelectorAll("[data-scale]").forEach(g => g.querySelectorAll("button").forEach((b, i) => b.onclick = () => { const d = day(); const f = g.dataset.scale; d[f] = d[f] === i + 1 ? null : i + 1; g.querySelectorAll("button").forEach((x, j) => x.setAttribute("aria-pressed", d[f] === j + 1)); persistDay(date); }));
-  v.querySelectorAll("[data-supp]").forEach(c => c.onchange = () => { const d = day(); d.supps = d.supps || {}; d.supps[c.dataset.supp] = c.checked; persistDay(date); });
+  v.querySelectorAll("[data-supp]").forEach(c => c.onchange = () => { const d = day(); d.supps = d.supps || {}; d.supps[c.dataset.supp] = c.checked; persistDay(date); const sn = $("#suppN"); if (sn) { const n = SUPPS_NOW.filter(s => d.supps[s.id]).length; sn.textContent = `${n}/${SUPPS_NOW.length} taken`; sn.className = "chip " + (n === SUPPS_NOW.length ? "good" : "na"); } });
   v.querySelectorAll("[data-chk]").forEach(c => c.onchange = () => { const tr = trOf(); tr.chk = tr.chk || {}; tr.chk[c.dataset.chk] = c.checked; persistDay(date); });
   v.querySelectorAll("[data-ex]").forEach(inp => inp.oninput = () => { const tr = trOf(); const nm = exNameAt(day(), sessionOf(date), inp.dataset.ex); if (nm !== SESSIONS[sessionOf(date)].ex[inp.dataset.ex].n) tr.swap = { ...(tr.swap || {}), [inp.dataset.ex]: nm }; tr.sets = tr.sets || {}; const i = inp.dataset.ex, j = +inp.dataset.set, f = +inp.dataset.f; const arr = tr.sets[i] = tr.sets[i] || []; arr[j] = arr[j] || ["", ""]; arr[j][f] = inp.value.trim(); stampSession(date); for (let k = 0; k < arr.length; k++) if (!arr[k]) arr[k] = ["", ""]; persistDay(date); });
   const td = $("#trDone"); if (td) td.onchange = () => { stampSession(date); trOf().done = td.checked; persistDay(date); updateTodaySummary(); if (td.checked) toast("Session logged"); };
@@ -1268,7 +1285,14 @@ function renderPlan() {
     <h3 style="margin-top:14px">At home</h3><p class="muted" style="margin:2px 0 6px">No gym that day? A home workout replaces the matching gym one.</p>
     ${NEW_PLAN.filter(s => s.kind === "home").map(sess).join("")}
     <p class="muted" style="margin:10px 0 0">Add reps first. When every set reaches its target, add 2.5 kg next time. Take a rest day after two workouts in a row.</p></div>
-  <div class="card"><div class="card-h"><h2>Supplements</h2></div><p style="margin:0"><b>Creatine, 3–5 g a day</b>, is the only one in the plan. Glutamine, EAAs, apple cider vinegar and alpha-lipoic acid aren't needed. If a doctor prescribed the fat burner, check with them before stopping it.</p></div>
+  <div class="card"><div class="card-h"><h2>Vitamins & supplements</h2><small>tick them on the Today tab</small></div>
+    <div class="tablewrap"><table><tbody>${Object.entries(SUPP_TIMES).map(([t, label]) => `<tr><td style="white-space:normal"><b>${label}</b></td><td style="white-space:normal">${SUPPS_NOW.filter(s => s.when === t).map(s => esc(s.name)).join(" · ")}</td></tr>`).join("")}</tbody></table></div>
+    <ul class="muted" style="margin:10px 0 0;padding-left:18px">
+      <li><b>Breakfast is the fat-and-calcium meal:</b> vitamin D, omega-3 and the dairy belong together.</li>
+      <li><b>Meal 2 is the iron meal:</b> vitamin C helps you absorb the iron in it. Zinc goes there too, away from the dairy.</li>
+      <li><b>Bedtime is for magnesium:</b> it helps you sleep, and it's hours away from zinc.</li>
+      <li><b>Vitamin K2 (optional):</b> you don't have it. It isn't needed at normal vitamin D doses, but if you take high doses long term, K2 (MK-7, about 100 µg) with breakfast helps send calcium to your bones.</li>
+      <li>Glutamine, EAAs, apple cider vinegar and alpha-lipoic acid aren't needed. If a doctor prescribed the fat burner, check with them before stopping it.</li></ul></div>
   ${settingsHTML()}`;
   v.querySelectorAll("details[data-kind]").forEach(d => d.ontoggle = () => { if (d.open) S.planOpen = d.dataset.kind; else if (S.planOpen === d.dataset.kind) S.planOpen = null; });
   v.querySelectorAll("[data-fav]").forEach(b => b.onclick = () => { S.planOpen = DISH[b.dataset.fav].kind; toggleFav(b.dataset.fav); renderPlan(); });
@@ -1345,6 +1369,7 @@ const TIPS = [
   { cat: "Food", title: "Volume is your friend", body: "Fill up on vegetables, berries and salad. They add fibre and bulk for very few calories. Lettuce, cucumber, broccoli and green beans are near-free.", src: "Rolls, energy density research" },
   { cat: "Food", title: "Weigh carbs the same way every time", body: "80 g of dry rice is about 240 g cooked. Mixing dry and cooked weights is the most common reason a carb-cycling plan 'stops working'.", src: "USDA: rice roughly triples in weight when cooked" },
   { cat: "Food", title: "Potassium: about 3.4 g a day", body: "It balances fluid with sodium, carries every nerve and muscle signal, helps lower blood pressure and helps your muscles store carbs. Potatoes and sweet potatoes have about 10× the potassium of rice for the same calories. Get it from food, not pills.", src: "US National Academies adequate intake, 2019; WHO guideline, 2012" },
+  { cat: "Food", title: "Pair your vitamins with the right meal", body: "Vitamin D and omega-3 need fat, so take them with breakfast. Vitamin C helps you absorb iron, so take it with your meat-and-veg meal. Zinc goes away from dairy, and magnesium at bedtime. The right pairing helps more than the exact hour.", src: "Fat-soluble vitamin absorption; Hallberg et al., 1989, on vitamin C and iron" },
   { cat: "Training", title: "Keep the weight on the bar", body: "Heavy training is the signal that tells your body to keep muscle in a deficit. Cut back sets if recovery suffers, not the load.", src: "Volume can drop ~1/3 if intensity is kept (Bickel et al., 2011)" },
   { cat: "Training", title: "Expect a small strength dip late in the cut", body: "A 5–10% drop in reps near the end is normal. A sudden drop of 15% or more early on usually means poor sleep, too little food or losing too fast.", src: "Observational data from physique competitors" },
   { cat: "Recovery", title: "Sleep decides what you lose", body: "Dieters sleeping 5.5 h lost 55% less fat and 60% more lean mass than the same diet at 8.5 h of sleep.", src: "Nedeltcheva et al., 2010, Annals of Internal Medicine" },
@@ -1420,7 +1445,7 @@ ${dietTxt("train")}
 Off-day meals (~${tot("off", "k")} kcal, P${tot("off", "p")} C${tot("off", "c")} F${tot("off", "f")}):
 ${dietTxt("off")}
 Early workouts: banana before, breakfast after; rows marked "fasted AM session".
-Supplements: creatine 3–5 g a day only.
+Supplements (doses from his labels): with Meal 1, vitamin D, omega-3, B complex, Bacillus coagulans probiotic and creatine 3–5 g; with Meal 2, vitamin C 1000 mg and zinc; about 1 h before bed, magnesium glycinate. No K2. Keep this schedule unless he asks.
 Potassium: goal ${K_GOAL} mg a day from food, not pills. Today's plan ≈ ${mealsFor(t).reduce((a, m) => a + (m.kmg || 0), 0)} mg with ${CARB_SRC[carbOf(t)].name} as the carbs in meals 2 and 3 (off days default to potatoes for potassium; he can pick rice, potatoes or bread each day).
 Active coach adjustments: ${(set.adjustments || []).map(a => `${a.text} (since ${a.date})`).join("; ") || "none"}.
 7-day average weight: now ${cur ?? "n/a"}, 7 days ago ${prev ?? "n/a"}, 14 days ago ${prev2 ?? "n/a"}. Weigh-ins in last 21 days: ${weighIns}.
