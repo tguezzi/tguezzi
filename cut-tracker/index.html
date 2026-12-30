@@ -256,7 +256,7 @@ textarea.num{min-height:80px;resize:vertical}
       <button role="tab" data-tab="plan" aria-selected="false">Plan</button>
       <button role="tab" data-tab="history" aria-selected="false">History</button>
     </nav>
-    <div class="sync" id="sync"><i></i><span>Loading…</span></div><span class="sync" title="App version">v24</span>
+    <div class="sync" id="sync"><i></i><span>Loading…</span></div><span class="sync" title="App version">v25</span>
   </div>
 </header>
 
@@ -311,6 +311,8 @@ const DOWN = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Satur
 const SESSIONS = {};
 const SEQ = [];
 PLAN.forEach(w => w.days.forEach((d, i) => { const id = `w${w.week}-${d.dow}`; SESSIONS[id] = { id, week: w.week, dow: d.dow, num: i + 1, of: w.days.length, seq: SEQ.length, name: d.name, ex: d.ex, title: `Week ${w.week} · ${DOWN[d.dow]} — ${d.name}`, ftitle: `Week ${w.week} · Session ${i + 1} of ${w.days.length} — ${d.name}` }; SEQ.push(id); }));
+// Display order: an exercise's pos if it has one, else its place in the list.
+const byPos = ex => ex.map((e, i) => [e, i]).sort((a, b) => (a[0].pos ?? a[1]) - (b[0].pos ?? b[1]));
 const exKey = n => n.toLowerCase().replace(/\(.*?\)/g, "").replace(/[^a-z0-9]+/g, " ").trim();
 
 /* Diet: carbs weighed dry/raw (rice, oats, cream of rice, pasta). Macros are estimates. */
@@ -362,10 +364,10 @@ const CIR = e => ({ ...e, cir: true, bw: true }); // part of the abs circuit: on
 const NEW_PLAN = [
   { id: "n-1", kind: "gym", seq: 0, name: "Upper Body", ex: [WU, E("Flat Bench Barbell Press","10,10,8,8","A"), E("Dumbbell Row","10,10,8,8","A"), E("Seated Cable Row","10,10,8,8","B"), E("Dumbbell Bench Fly","10,10,8,8","B"), E("Standing Barbell Shoulder Press","8,8,8"), O(E("Barbell Upright Row","10,10,12")), O(C("Easy walk", "10 min treadmill, only if you feel like it"))] },
   { id: "n-2", kind: "gym", seq: 1, name: "Lower Body", ex: [WU, E("Dumbbell Lunges","12/leg,12/leg,12/leg"), E("Smith Machine Squats","8,8,8,8"), E("Barbell Romanian Deadlift","12,12,12"), E("Seated Leg Curls","10,10,8,8"), E("Seated Leg Extensions","10,10,8,8"), O(E("Kettlebell Swings","15,15,15"))] },
-  { id: "n-3", kind: "gym", seq: 2, name: "Abs & Arms", ex: [WU, E("Dumbbell Curls","10/arm,10/arm,8/arm","A"), E("Cable Triceps Pushdown","15,15,12","A"), E("Barbell Curl","12,12,10","B"), E("Dumbbell Overhead Triceps","15,15,12","B"), CIR(E("Plank","40s,40s,40s")), CIR(E("Russian Twist","20,20,20")), CIR(E("Leg Raise","12,12,10")), CIR(E("Mountain Climbers","30s,30s,30s")), O(HB("Crunches","10,10,10"))] },
+  { id: "n-3", kind: "gym", seq: 2, name: "Abs & Arms", ex: [WU, E("Dumbbell Curls","10/arm,10/arm,8/arm","A"), E("Cable Triceps Pushdown","15,15,12","A"), E("Barbell Curl","12,12,10","B"), E("Dumbbell Overhead Triceps","15,15,12","B"), CIR(E("Plank","40s,40s,40s")), CIR(E("Russian Twist","20,20,20")), CIR(E("Leg Raise","12,12,10")), CIR(E("Mountain Climbers","30s,30s,30s")), O(HB("Crunches","10,10,10")), { ...E("Incline Dumbbell Curl","12,10,10","C"), pos: 4.5 }, { ...E("Reverse-Grip Cable Pushdown","15,12,12","C"), pos: 4.6 }, { ...O(E("Hammer Curls","12,12")), pos: 8.9 }] },
   { id: "h-1", kind: "home", seq: 0, name: "Home · Upper Body", ex: [WU, HB("Push-ups","12,12,10"), HB("Table Rows","10,10,8"), HB("Pike Push-ups","8,8,8"), HB("Chair Dips","12,12,10"), O(E("Backpack Rows","12,12,12"))] },
   { id: "h-2", kind: "home", seq: 1, name: "Home · Lower Body", ex: [WU, HB("Bulgarian Split Squats (chair)","10/leg,10/leg,10/leg"), HB("Slow Squats (3 s down)","15,15,15"), HB("Single-Leg Deadlift (no weight)","10/leg,10/leg,10/leg"), HB("Glute Bridges","15,15,15"), O(HB("Wall Squat Hold","30s,30s"))] },
-  { id: "h-3", kind: "home", seq: 2, name: "Home · Abs & Arms", ex: [WU, E("Backpack Curls","15,15,12","A"), HB("Close-Grip Push-ups","10,10,8","A"), E("Backpack Hammer Curls","12,12,10","B"), HB("Chair Dips","12,12,10","B"), CIR(E("Plank","40s,40s,40s")), CIR(E("Russian Twist","20,20,20")), CIR(E("Leg Raise","12,12,10")), CIR(E("Mountain Climbers","30s,30s,30s"))] }
+  { id: "h-3", kind: "home", seq: 2, name: "Home · Abs & Arms", ex: [WU, E("Backpack Curls","15,15,12","A"), HB("Close-Grip Push-ups","10,10,8","A"), E("Backpack Hammer Curls","12,12,10","B"), HB("Chair Dips","12,12,10","B"), CIR(E("Plank","40s,40s,40s")), CIR(E("Russian Twist","20,20,20")), CIR(E("Leg Raise","12,12,10")), CIR(E("Mountain Climbers","30s,30s,30s")), { ...E("Backpack Concentration Curls","12/arm,12/arm,10/arm","C"), pos: 4.5 }, { ...E("Backpack Overhead Triceps Extension","15,12,12","C"), pos: 4.6 }] }
 ];
 // Old sessions stay readable in your history; their muscle group decides what comes next.
 Object.values(SESSIONS).forEach(s => { s.kind = "old"; s.seq = /leg|lower/i.test(s.name) ? 1 : /arm/i.test(s.name) ? 2 : 0; });
@@ -393,7 +395,10 @@ const ALT = {
   "russian twist": ["Leg Raise", "Cable Wood Chop"],
   "barbell curl": ["Cable Biceps Curl", "Hammer Curls"],
   "leg raise": ["Scissor Kicks", "Crunches"],
-  "crunches": ["Leg Raise", "Scissor Kicks"]
+  "crunches": ["Leg Raise", "Scissor Kicks"],
+  "incline dumbbell curl": ["Bayesian Cable Curl", "Cable Curl (facing away)", "Dumbbell Curls"],
+  "reverse-grip cable pushdown": ["Single-Arm Reverse-Grip Pushdown", "Close-Grip Bench Press", "Cable Triceps Pushdown"],
+  "hammer curls": ["Rope Cable Hammer Curl", "Cross-Body Hammer Curl", "Reverse Barbell Curl"]
 };
 const loggedSet = s => !!(s && (s[0] || s[1]));
 // The exercise actually done in slot i: that day's swap, else the original if sets exist, else your usual swap.
@@ -1054,8 +1059,8 @@ function muscleGroup(n) { return /leg|lower/i.test(n) ? "legs" : /arm/i.test(n) 
 function stampSession(date) { const d = day(date); if (d.session === undefined) { const sid = sessionOf(date); if (sid) d.session = sid; } }
 function trainingHTML(sess, d, date) {
   const tr = d.tr || {}; const sets = tr.sets || {}; const chk = tr.chk || {}; const u = S.settings.unit;
-  const firstOpt = sess.ex.findIndex(e => e.opt), firstCir = sess.ex.findIndex(e => e.cir);
-  const rows = sess.ex.map((e, i) => (i === firstOpt ? `<div class="optline">Optional, if you have the time and energy</div>` : i === firstCir ? `<div class="optline"><span style="color:var(--ink)">Abs circuit · 3 rounds</span><br><span style="font-weight:400">Do all four in a row, rest 60–90 seconds, then repeat. Each box is one round.</span></div>` : "") + (() => {
+  const order = byPos(sess.ex); const firstOpt = (order.find(([e]) => e.opt) || [])[1], firstCir = (order.find(([e]) => e.cir) || [])[1];
+  const rows = order.map(([e, i]) => (i === firstOpt ? `<div class="optline">Optional, if you have the time and energy</div>` : i === firstCir ? `<div class="optline"><span style="color:var(--ink)">Abs circuit · 3 rounds</span><br><span style="font-weight:400">Do all four in a row, rest 60–90 seconds, then repeat. Each box is one round.</span></div>` : "") + (() => {
     if (e.chk) return `<div class="ex"><label class="chk" style="padding:0"><input type="checkbox" data-chk="${esc(e.n)}" ${chk[e.n] ? "checked" : ""}><div><span class="n" style="font-weight:600">${esc(e.n)}</span><div class="muted">${esc(e.note)}</div></div></label></div>`;
     const nm = exNameAt(d, sess.id, i); const bw = nm === e.n && e.bw || BW.test(nm); const logged = sets[i] || []; const alts = sess.kind === "gym" ? ALT[exKey(e.n)] || [] : [];
     const last = lastPerformance(exKey(nm), date);
@@ -1251,7 +1256,7 @@ function renderPlan() {
   const A = { train: avg("train"), off: avg("off") }; const r10 = n => (Math.round(n / 10) * 10).toLocaleString();
   const kindName = { breakfast: "Breakfasts", main: "Meals 2 and 3", snack: "Snacks", last: "Last meals" };
   const menuList = kind => `<details class="sess" ${S.planOpen === kind ? "open" : ""} data-kind="${kind}"><summary>${kindName[kind]} <span class="muted" style="font-weight:400">${visible(kind).length} in rotation</span></summary>${MENU[kind].map(d => `<div class="dish ${isHidden(d.id) ? "off" : ""}"><div><b>${esc(d.name)}</b><div class="muted">${esc(d.how)}</div></div>${isHidden(d.id) ? `<button class="btn small" data-unhide="${d.id}">Show again</button>` : `<div class="row" style="flex-wrap:nowrap">${starBtn(d.id)}<button class="btn small quiet" data-phide="${d.id}">Hide</button></div>`}</div>`).join("")}</details>`;
-  const sess = s => `<details class="sess"><summary>${esc(s.name)} <span class="muted" style="font-weight:400">${s.ex.filter(e => !e.chk && !e.opt).length} exercises</span></summary><ol>${s.ex.map(e => `<li>${e.ss ? `<span class="ss">SUPERSET ${e.ss}</span>` : e.cir ? `<span class="ss">CIRCUIT</span>` : ""}${esc(e.n)} <span class="muted">${e.chk ? esc(e.note) : `${e.s.length} sets · ${esc(e.s.join(", "))}`}${e.opt ? " · optional" : ""}</span></li>`).join("")}</ol></details>`;
+  const sess = s => `<details class="sess"><summary>${esc(s.name)} <span class="muted" style="font-weight:400">${s.ex.filter(e => !e.chk && !e.opt).length} exercises</span></summary><ol>${byPos(s.ex).map(([e]) => `<li>${e.ss ? `<span class="ss">SUPERSET ${e.ss}</span>` : e.cir ? `<span class="ss">CIRCUIT</span>` : ""}${esc(e.n)} <span class="muted">${e.chk ? esc(e.note) : `${e.s.length} sets · ${esc(e.s.join(", "))}`}${e.opt ? " · optional" : ""}</span></li>`).join("")}</ol></details>`;
   v.innerHTML = `
   <div class="callout"><b>Your 8-week plan</b>
     <ul><li><b>Goal:</b> lose about 3 kg, at 0.35–0.5 kg a week.</li>
@@ -1441,7 +1446,7 @@ Today: ${t}. Units: ${u}. Profile: ${set.sex || "male"}, ${set.height ? set.heig
 Lifestyle: sits about 8 h a day at a laptop (desk job); does a back & hip mobility routine after off-day cardio and logs 2-min desk breaks (goal 4/day).
 Targets: steps ${set.stepGoal}/day, water minimum ${set.waterGoal} ml/day, cardio 2 sessions a week of 25–30 min (football counts).
 Program: 8-week plan starting ${set.planStart} (${planWeekTxt(t)}), goal about 3 kg down. 3 workouts a week on any days, in order: Upper Body, Lower Body, Abs & Arms; each has a home bodyweight version. Next up: ${SESSIONS[fs.next].name}. This week so far: ${wkS.gym} of 3 workouts, ${wkS.cardio} of 2 cardio, ${wkS.food} good food days, free meal ${wkS.free ? "used" : "not used"}.
-Exercises: ${SEQ_NOW.map(id => `${SESSIONS[id].name}: ${SESSIONS[id].ex.filter(e => !e.chk).map(e => e.n + (e.opt ? " (optional)" : e.ss ? ` (superset ${e.ss})` : e.cir ? " (abs circuit, 3 rounds)" : "")).join(", ")}`).join("; ")}.
+Exercises: ${SEQ_NOW.map(id => `${SESSIONS[id].name}: ${byPos(SESSIONS[id].ex).map(([e]) => e).filter(e => !e.chk).map(e => e.n + (e.opt ? " (optional)" : e.ss ? ` (superset ${e.ss})` : e.cir ? " (abs circuit, 3 rounds)" : "")).join(", ")}`).join("; ")}.
 Meals rotate daily from a menu he can swap. Favourites: ${names(set.favs)}. Never show: ${names(set.hidden)}. Example for today:
 Training-day meals (~${tot("train", "k")} kcal, P${tot("train", "p")} C${tot("train", "c")} F${tot("train", "f")}):
 ${dietTxt("train")}
